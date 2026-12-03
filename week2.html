@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CAICP 第2讲 数据预处理、超参数与算力</title>
+<style>
+:root{
+  --accent:#0d9488;
+  --ink:#0f172a;--muted:#64748b;--line:#e2e8f0;--panel:#f8fafc;
+}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{background:#e8edf5;color:var(--ink);font-family:"Microsoft YaHei","PingFang SC","Hiragino Sans GB",Arial,sans-serif;
+  display:flex;flex-direction:column;align-items:center;overflow:hidden}
+.stage{flex:1;width:100%;display:flex;align-items:center;justify-content:center;overflow:hidden}
+#canvas{width:1280px;height:720px;position:relative;background:#fff;border-radius:14px;
+  box-shadow:0 18px 50px rgba(15,23,42,.18);transform-origin:center center;overflow:hidden}
+.slide{position:absolute;inset:0;display:none;flex-direction:column;padding:42px 70px 56px}
+.slide.active{display:flex}
+.kicker{font-size:14px;letter-spacing:.16em;color:var(--accent);font-weight:800;margin-bottom:6px}
+h1{font-size:34px;line-height:1.2;margin:0 0 6px;letter-spacing:-.01em}
+.lead{font-size:17px;line-height:1.4;color:var(--muted);margin:0 0 14px}
+.body{flex:1;display:flex;flex-direction:column;gap:11px;overflow:hidden}
+.step{flex:0 0 auto;opacity:0;visibility:hidden;transform:translateY(12px);
+  transition:opacity .34s ease,transform .34s ease,visibility 0s linear .34s}
+.step.visible{opacity:1;visibility:visible;transform:none;
+  transition:opacity .34s ease,transform .34s ease,visibility 0s}
+.no-anim .step{transition:none!important;transform:none}
+.footer{position:absolute;left:0;right:0;bottom:0;height:44px;padding:0 70px;display:flex;
+  align-items:center;justify-content:space-between;font-size:13px;color:#94a3b8;border-top:1px solid var(--line)}
+.dots{display:flex;gap:6px;align-items:center}
+.dot{width:7px;height:7px;border-radius:50%;background:#cbd5e1}
+.dot.on{background:var(--accent);transform:scale(1.25)}
+/* 通用组件 */
+.bul{margin:0;padding-left:24px;font-size:18px;line-height:1.58}
+.bul li{margin:0 0 2px}
+.bul li::marker{color:var(--accent)}
+.bul.sm{font-size:16px;line-height:1.5}
+.cards{display:grid;grid-template-columns:repeat(var(--cols,3),1fr);gap:11px}
+.card{background:var(--panel);border:1px solid var(--line);border-left:4px solid var(--accent);
+  border-radius:10px;padding:11px 14px}
+.card h3{margin:0 0 4px;font-size:17px}
+.card p{margin:0;font-size:15px;line-height:1.5;color:#475569}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.box{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px 16px}
+.box h3{margin:0 0 6px;font-size:18px;color:var(--accent)}
+.box p{margin:0;font-size:15.5px;line-height:1.5;color:#475569}
+.code{background:#0f172a;color:#e2e8f0;border-radius:10px;padding:12px 18px;margin:0;
+  font:15px/1.5 Consolas,"Courier New","Microsoft YaHei",monospace;white-space:pre-wrap}
+.code .cm{color:#8aa0bd}.code .kw{color:#7dd3fc}.code .st{color:#fca5a5}
+.code .num{color:#fcd34d}.code .fn{color:#c4b5fd}
+table.tbl{width:100%;border-collapse:collapse;font-size:16px;background:#fff}
+table.tbl th{background:#f1f5fb;color:var(--accent);text-align:left;padding:7px 12px;border-bottom:2px solid var(--accent)}
+table.tbl td{padding:6px 12px;border-bottom:1px solid var(--line);color:#475569;line-height:1.45}
+table.tbl tr:last-child td{border-bottom:none}
+.note{background:#fffbeb;border-left:4px solid #f59e0b;border-radius:8px;padding:9px 14px;
+  font-size:16px;line-height:1.5;color:#78350f}
+.answer{background:#ecfdf5;border-left:4px solid #10b981;border-radius:8px;padding:9px 14px;
+  font-size:16px;line-height:1.5;color:#065f46}
+.quiz{background:#f8fafc;border:1px solid var(--line);border-radius:10px;padding:12px 18px}
+.quiz .q{font-weight:800;font-size:18px;margin-bottom:4px}
+.quiz .opts{font-size:16px;line-height:1.6;color:#475569}
+.tag{display:inline-block;background:#eef2ff;color:var(--accent);border-radius:6px;
+  padding:2px 10px;font-size:14px;font-weight:800;margin-right:8px}
+.small{font-size:16px;color:#64748b;line-height:1.6}
+.formula{font:20px/1.4 "Cambria Math",Consolas,serif;background:#f1f5fb;border-radius:8px;
+  padding:8px 16px;display:inline-block;color:#1e293b}
+svg.diagram{display:block;margin:0 auto;max-width:100%;height:auto}
+.flow{display:flex;align-items:stretch;gap:8px}
+.flow .node{flex:1;background:#f1f5fb;border:1px solid #d7e2f7;border-radius:9px;
+  padding:9px 9px;text-align:center;font-size:15px;font-weight:700;color:#1e3a8a;line-height:1.45}
+.flow .node small{display:block;font-weight:400;color:#64748b;font-size:13px;margin-top:3px}
+.flow .arrow{display:flex;align-items:center;color:var(--accent);font-size:22px;font-weight:800}
+.pill{display:inline-block;border:1px solid var(--accent);color:var(--accent);border-radius:999px;
+  padding:3px 12px;font-size:15px;font-weight:700;margin:0 8px 8px 0}
+.hl{color:var(--accent);font-weight:800}
+.mono{font-family:Consolas,"Courier New",monospace}
+.center{text-align:center}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:11px}
+.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:11px}
+.smallcard{background:var(--panel);border:1px solid var(--line);border-radius:9px;padding:9px 12px;font-size:15px;line-height:1.45;color:#475569}
+.smallcard b{color:var(--ink)}
+/* 封面 */
+.slide.cover{background:linear-gradient(125deg,#ffffff 0%,#f4f7fd 60%,#eaf0fc 100%)}
+.cover-inner{flex:1;display:flex;flex-direction:column;justify-content:center}
+.cover .bigweek{position:absolute;right:64px;top:36px;font-size:150px;font-weight:900;
+  color:var(--accent);opacity:.09;line-height:1}
+.cover h1{font-size:58px;margin:14px 0 18px}
+.cover .sub{font-size:23px;color:#475569;line-height:1.6;margin:0}
+.cover .meta{margin-top:34px;font-size:17px;color:#64748b;line-height:1.9}
+.cover .bar{width:88px;height:6px;border-radius:3px;background:var(--accent);margin-bottom:26px}
+/* 工具条 */
+.toolbar{width:100%;height:54px;flex:0 0 54px;display:flex;align-items:center;justify-content:space-between;
+  padding:0 22px;background:#fff;border-top:1px solid #dbe3ef;gap:12px}
+.tb-title{font-size:14px;color:#475569;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tb-mid{display:flex;gap:8px;align-items:center}
+.tb-info{font-size:14px;color:#64748b;min-width:190px;text-align:right}
+button.tb{border:1px solid #dbe3ef;background:#f8fafc;color:#334155;border-radius:8px;
+  padding:7px 14px;font-size:14px;cursor:pointer;font-family:inherit}
+button.tb:hover{background:#eef2ff;border-color:var(--accent);color:var(--accent)}
+button.tb.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+button.tb.primary:hover{opacity:.9;color:#fff}
+.hintline{width:100%;height:22px;line-height:22px;flex:0 0 22px;text-align:center;font-size:12px;color:#94a3b8;background:#fff}
+@media print{.toolbar,.hintline{display:none}}
+</style>
+</head>
+<body>
+<div class="stage" id="stage"><div id="canvas"><section class="slide cover no-anim"><div class="bigweek">W2</div><div class="cover-inner"><div class="bar"></div><div class="kicker">CAICP 进阶级 · S 级第二轮 · 第 2 讲</div><h1>数据预处理、超参数与算力</h1><p class="sub">第 2 讲 · 让模型学得更好的三件事：数据、调参、算力</p><div class="meta">依据：CAICP 学术大纲 2026/6 5.3 版本（2026.7.10）<br>对应：3.2.1 数据预处理 / 超参数 / 芯片算力 + 3.2.3 过拟合欠拟合<br>衔接：第 1 讲的训练闭环，第 3 讲的 Python 工具实现</div></div><div class="footer"><span>CAICP · S 级第二轮 · 第 2 讲 · 数据、超参数与算力</span><div class="dots"></div><span class="pageno"></span></div></section><section class="slide"><div class="kicker">本讲目标</div><h1>上讲回扣 → 本讲三问</h1><div class="lead">模型结构定下来之后，决定效果的是数据、超参与算力</div><div class="body"><div class="step"><div class="cards" style="--cols:3"><div class="card"><h3>上讲回扣</h3><p>f(x) 给预测、L 打分、反向传播求梯度、梯度下降更新参数</p></div><div class="card"><h3>本讲主线</h3><p>数据怎么准备 → 超参数怎么调 → 芯片为什么能加速</p></div><div class="card"><h3>考场落点</h3><p>给一张脏数据表能选对处理方法；给一组评估结果能判断调参方向</p></div></div></div><div class="step"><ul class="bul"><li><b>问题一</b>：缺失值、多张表、量纲不一致、样本太少，分别该用哪种预处理？</li><li><b>问题二</b>：训练集 99%、验证集 62%，下一步该调哪个超参数？</li><li><b>问题三</b>：GPU / NPU 靠什么把训练从几天缩到几小时？</li></ul></div><div class="step"><div class="note">大纲原文：了解常见的数据预处理方法，<b>掌握</b>数据清洗与集成的常用方法，<b>理解</b>数据变换的方法与意义，<b>知道</b>数据增强的方法与意义。</div></div></div><div class="footer"><span>CAICP · S 级第二轮 · 第 2 讲 · 数据、超参数与算力</span><div class="dots"></div><span class="pageno"></span></div></section><section class="slide"><div class="kicker">总览 · 数据管线</div><h1>数据质量决定模型上限</h1><div class="lead">再好的结构也救不了脏数据：先建立一条完整管线</div><div class="body"><div class="step"><div class="flow"><div class="node">原始数据<small>缺失 / 重复 / 量纲不一</small></div><div class="arrow">→</div><div class="node">数据清洗<small>缺失值、异常值</small></div><div class="arrow">→</div><div class="node">数据集成<small>join / append</small></div><div class="arrow">→</div><div class="node">数据变换<small>标准化 / 编码</small></div><div class="arrow">→</div><div class="node">数据增强<small>扩充训练集</small></div><div class="arrow">→</div><div class="node">模型训练<small>第 1 讲闭环</small></div></div></div><div class="step"><div class="cards" style="--cols:3"><div class="card"><h3>清洗 Cleaning</h3><p>处理缺失、异常、重复，让数据可用</p></div><div class="card"><h3>集成 Integration</h3><p>把多来源数据合并成一张可训练的表</p></div><div class="card"><h3>变换 Transformation</h3><p>统一尺度、把类别变成数值，让算法算得动</p></div></div></div><div class="step"><div class="note">四类方法的「层级」不同：清洗与集成要求掌握，变换要求理解意义，增强要求知道方法与意义。</div></div></div><div class="footer"><span>CAICP · S 级第二轮 · 第 2 讲 · 数据、超参数与算力</span><div class="dots"></div><span class="pageno"></span></div></section><section class="slide"><div class="kicker">预处理 ①</div><h1>数据清洗：缺失值怎么办</h1><div class="lead">两种大纲点名的方法：均值替换、插值填充</div><div class="body"><div class="step"><table class="tbl"><thead><tr><th>学生</th><th>学习时长(h)</th><th>测验分</th></tr></thead><tbody><tr><td>A</td><td>2</td><td>60</td></tr><tr><td>B</td><td>—</td><td>75</td></tr><tr><td>C</td><td>4</td><td>—</td></tr><tr><td>D</td><td>5</td><td>85</td></tr></tbody></table></div><div class="step"><div class="two"><div class="box"><h3>均值替换 Mean Imputation</h3><p>用该列已有值的平均数填补：<br>学习时长 (2+4+5)/3 ≈ 3.7 → B = 3.7<br>优点：简单；缺点：低估方差、对离群值敏感。</p></div><div class="box"><h3>插值填充 Interpolation</h3><p>按有序变量（时间、序号）在相邻值之间插值：<br>序列 10, —, 30 → 线性插值得 20<br>适合时间序列 / 有明显顺序的数据。</p></div></div></div><div class="step"><div class="note">选择依据：数据有无顺序、缺失是否随机；也可直接删除缺失过多的行/列，但会损失样本。</div></div></div><div class="footer"><span>CAICP · S 级第二轮 · 第 2 讲 · 数据、超参数与算力</span><div class="dots"></div><span class="pageno"></span></div></section><section class="slide"><div class="kicker">预处理 ②</div><h1>数据集成：表连接 join 与表追加 append</h1><div class="lead">一个「横向加字段」，一个「纵向加样本」</div><div class="body"><div class="step"><div class="two"><div class="box"><h3>join（表连接）</h3><p>按共同键把两张表的字段拼起来。<br>例：表A(学号, 姓名) + 表B(学号, 成绩) → (学号, 姓名, 成绩)<br><b>行数基本不变，列变多</b>。</p></div><div class="box"><h3>append / concat（表追加）</h3><p>把结构相同的表上下叠起来。<br>例：一班成绩表 + 二班成绩表 → 全年级成绩表<br><b>列不变，行变多</b>。</p></div></div></div><div class="step"><table class="tbl"><thead><tr><th>操作</th><th>方向</th><th>前提</th><th>常见错误</th></tr></thead><tbody><tr><td>join</td><td>横向合并字段</td><td>有可对齐的键（如学号）</td><td>键不唯一导致行数意外膨胀</td></tr><tr><td>append</td><td>纵向叠加样本</td><td>列名与类型一致</td><td>列顺序不同导致数据错位</td></tr></tbody></table></div><div class="step"><div class="note">大纲用词就是「表连接 join、表追加 append」，答题时尽量使用这两个术语。</div></div></div><div class="footer"><span>CAICP · S 级第二轮 · 第 2 讲 · 数据、超参数与算力</span><div class="dots"></div><span class="pageno"></span></div></section><section class="slide"><div class="kicker">预处理 ③</div><h1>数据变换：标准化 vs 归一化</h1><div class="lead">都在统一尺度，但公式与适用场景不同</div><div class="body"><div class="step"><div class="two"><div><span class="formula">标准化 z = (x − μ) / σ</span></div><div class="box"><h3>Standardization</h3><p>结果均值 0、标准差 1，可为负数、无上下界；保留原始分布形状与离群点信息。</p></div><div><span class="formula">归一化 x′ = (x − min)/(max − min)</span></div><div class="box"><h3>Normalization</h3><p>压缩到 [0,1]；对最大/最小值敏感，离群点会挤压其他样本。</p></div></div></div><div class="step"><div class="grid3"><div class="smallcard"><b>距离 / 梯度模型</b>（KNN、SVM、线性回归、神经网络）→ <b>标准化</b>：避免大尺度特征主导距离与梯度</div><div class="smallcard"><b>图像像素 / 需固定区间的输入</b> → <b>归一化</b>：统一到 [0,1] 便于计算与可视化</div><div class="smallcard"><b>树模型</b>（决策树）→ 通常不必：按阈值切分，对单调缩放不敏感</div></div></div><div class="step"><div class="note">关键：统计量（μ、σ、min、max）只能用<b>训练集</b>计算，再应用到验证/测试集，否则造成数据泄漏。</div></div></div><div class="footer"><span>CAICP · S 级第二轮 · 第 2 讲 · 数据、超参数与算力</span><div class="dots"></div><span class="pageno"></span></div></section><section class="slide"><div class="kicker">预处理 ③</div><h1>数据变换：One-hot 与词嵌入</h1><div class="lead">把「类别 / 词语」变成模型能算的数字</div><div class="body"><div class="step"><div class="two"><div class="box"><h3>One-hot 独热编码</h3><p>颜色 红/蓝/绿 → [1,0,0] / [0,1,0] / [0,0,1]<br>类别之间等距、无大小顺序，避免编码成 1/2/3 引入虚假次序。<br>缺点：类别多时向量稀疏、维度高。</p></div><div class="box"><h3>词嵌入 Word Embedding</h3><p>把词映射到低维稠密向量，如 猫 → [0.21, −0.44, …]<br>语义相近的词在向量空间中距离更近，能表达「相似」关系。</p></div></div></div><div class="step"><ul class="bul"><li><b>数据变换的意义</b>：让特征尺度可比、让非数值信息可计算、让模型更容易收敛</li><li><b>常见考法</b>：给出一列类别数据，问为什么不能直接编号 1/2/3，或判断某列该用哪种变换</li></ul></div><div class="step"><div class="note">拓展：标准化/归一化/One-hot/词嵌入属于「变换」；旋转裁切、加噪变调、掩码替换属于「增强」，两者别混。</div></div></div><div class="footer"><span>CAICP · S 级第二轮 · 第 2 讲 · 数据、超参数与算力</span><div class="dots"></div><span class="pageno"></span></div></section><section class="slide"><div class="kicker">预处理 ④</div><h1>数据增强：用「造数据」提升泛化</h1><div class="lead">只在训练集上做，标签要保持不变</div><div class="body"><div class="step"><div class="cards" style="--cols:3"><div class="card"><h3>图像</h3><p>旋转、裁切、翻转、亮度调整<br>意义：让模型对角度、位置、光照不敏感</p></div><div class="card"><h3>语音</h3><p>加噪、变调、变速<br>意义：适应不同环境与说话人</p></div><div class="card"><h3>文本</h3><p>掩码、同义词替换、回译<br>意义：扩充表达，避免死记具体词句</p></div></div></div><div class="step"><div class="two"><div class="box"><h3>为什么有效</h3><p>等价于告诉模型「哪些变化不改变类别」，扩大样本覆盖面，减轻过拟合。</p></div><div class="box"><h3>两条红线</h3><p>① 不能改变标签（把 6 旋转成 9 就是错误增强）；<br>② 只在训练集做，验证/测试集必须保持真实分布。</p></div></div></div><div class="step"><div class="note">大纲要求「知道数据增强的方法和意义」：能按图像 / 语音 / 文本三类各举一例并说明目的即可。</div></div></div><div class="footer"><span>CAICP · S 级第二轮 · 第 2 讲 · 数据、超参数与算力</span><div class="dots"></div><span class="pageno"></span></div></section><section class="slide"><div class="kicker">超参数 · 概念</div><h1>参数 vs 超参数：谁是被学出来的</h1><div class="lead">3.2.1 要求理解超参数概念，并能根据评估结果判断调整策略</div><div class="body"><div class="step"><table class="tbl"><thead><tr><th></th><th>参数 Parameter</th><th>超参数 Hyperparameter</th></tr></thead><tbody><tr><td>典型例子</td><td>权重 w、偏置 b</td><td>学习率 η、epoch、batch size、层数/神经元数、正则化强度</td></tr><tr><td>从哪来</td><td>训练中由梯度下降自动学出</td><td>训练前由人设定，不能从数据自动学出</td></tr><tr><td>怎么定</td><td>优化算法求解</td><td>依据验证集评估结果反复试、反复调</td></tr></tbody></table></div><div class="step"><ul class="bul"><li><b>调优顺序建议</b>：先让模型能收敛（学习率）→ 再调训练量（epoch / batch）→ 最后调容量（层数、宽度、正则化）</li><li><b>数据划分纪律</b>：训练集学参数，验证集调超参数，测试集只在最后评估一次</li></ul></div><div class="step"><div class="note">高频陷阱：把测试集用来反复调超参数，等于间接「偷看」测试集，最终成绩不可信。</div></div></div><div class="footer"><span>CAICP · S 级第二轮 · 第 2 讲 · 数据、超参数与算力</span><div class="dots"></div><span class="pageno"></span></div></section><section class="slide"><div class="kicker">超参数 · 诊断</div><h1>过拟合 / 欠拟合：先看两条曲线</h1><div class="lead">3.2.3 明确要求「理解过拟合、欠拟合所带来的问题，可根据需要调整超参数」</div><div class="body"><div class="step"><svg class="diagram" width="780" height="245" viewBox="0 0 780 245" xmlns="http://www.w3.org/2000/svg"><line x1="60" y1="210" x2="730" y2="210" stroke="#94a3b8" stroke-width="2"/><line x1="60" y1="30" x2="60" y2="210" stroke="#94a3b8" stroke-width="2"/><text x="690" y="234" font-size="14" fill="#64748b">训练轮数 epoch →</text><text x="12" y="45" font-size="14" fill="#64748b">损失</text><polyline points="80,180 200,142 320,116 440,101 560,92 680,87" fill="none" stroke="#2563eb" stroke-width="3"/><polyline points="80,186 200,148 320,123 440,127 560,152 680,184" fill="none" stroke="#ea580c" stroke-width="3"/><circle cx="440" cy="127" r="6" fill="#0d9488"/><line x1="440" y1="127" x2="440" y2="210" stroke="#0d9488" stroke-width="1.5" stroke-dasharray="4 4"/><text x="448" y="116" font-size="15" fill="#0d9488">最佳停止点（早停）</text><text x="508" y="176" font-size="15" fill="#ea580c">验证损失回升 → 过拟合</text><text x="300" y="78" font-size="15" fill="#2563eb">训练损失持续下降</text><text x="290" y="105" font-size="14" fill="#475569">两线间距越来越大</text></svg></div><div class="step"><div class="two"><div class="box"><h3>过拟合 Overfitting</h3><p>训练损失很低、验证损失回升，两线间距大。<br>模型把噪声也记住了 → 泛化差。<br>对策：数据增强、正则化 / Dropout、早停、减小模型、降低训练轮数。</p></div><div class="box"><h3>欠拟合 Underfitting</h3><p>训练集与验证集损失都高。<br>模型没学到规律 → 容量或训练不足。<br>对策：增加特征、增大模型、训练更久、减小正则化。</p></div></div></div><div class="step"><div class="note">图中绿点即「早停」位置：在验证损失最低处停止训练，是成本最低的防过拟合手段。</div></div></div><div class="footer"><span>CAICP · S 级第二轮 · 第 2 讲 · 数据、超参数与算力</span><div class="dots"></div><span class="pageno"></span></div></section><section class="slide"><div class="kicker">超参数 · 调优</div><h1>根据评估结果，判断调整策略</h1><div class="lead">给现象 → 定方向 → 选超参数，形成可复述的答题链</div><div class="body"><div class="step"><table class="tbl"><thead><tr><th>观察到的现象</th><th>判断</th><th>优先调整</th></tr></thead><tbody><tr><td>损失震荡、甚至上升</td><td>学习率过大 / 数据有异常</td><td>减小 η；检查数据与标签</td></tr><tr><td>损失下降极慢</td><td>学习率过小 / 训练不足</td><td>增大 η 或增加 epoch</td></tr><tr><td>训练准、验证差</td><td>过拟合</td><td>早停、正则化、数据增强、减小网络</td></tr><tr><td>训练与验证都差</td><td>欠拟合</td><td>增加特征 / 模型容量、延长训练</td></tr><tr><td>验证集波动大</td><td>batch 太小 / 数据划分不稳</td><td>增大 batch size、交叉验证</td></tr></tbody></table></div><div class="step"><div class="flow"><div class="node">看训练损失<small>是否下降</small></div><div class="arrow">→</div><div class="node">看验证损失<small>是否同步</small></div><div class="arrow">→</div><div class="node">算两线间距<small>判断拟合状态</small></div><div class="arrow">→</div><div class="node">选一个超参数<small>一次只改一个</small></div><div class="arrow">→</div><div class="node">重新训练评估<small>记录对比</small></div></div></div><div class="step"><div class="note">一次只改一个超参数，才能把效果变化归因清楚；这也是「分析代码表现」能力在实验中的体现。</div></div></div><div class="footer"><span>CAICP · S 级第二轮 · 第 2 讲 · 数据、超参数与算力</span><div class="dots"></div><span class="pageno"></span></div></section><section class="slide"><div class="kicker">算力 · 芯片</div><h1>算力：GPU / NPU 为什么能加速 AI</h1><div class="lead">3.2.1 要求知道芯片在提升算力方面的作用与主要性能参数</div><div class="body"><div class="step"><div class="cards" style="--cols:3"><div class="card"><h3>CPU</h3><p>核心少但通用、擅长复杂控制与串行逻辑；训练大规模网络时成为瓶颈</p></div><div class="card"><h3>GPU</h3><p>成千上万个轻量核心，擅长大规模并行的矩阵乘加；训练与推理的主力</p></div><div class="card"><h3>NPU</h3><p>面向神经网络乘加专门设计的单元，能效比高，常见于端侧 / 推理场景</p></div></div></div><div class="step"><table class="tbl"><thead><tr><th>评估芯片性能的主要参数</th><th>含义</th></tr></thead><tbody><tr><td>算力 FLOPS / TOPS</td><td>每秒浮点 / 整数运算次数，决定算得多快</td></tr><tr><td>显存容量与带宽</td><td>能装下多大的模型与批量，数据搬得多快（常是真正瓶颈）</td></tr><tr><td>并行核心数 / 频率</td><td>同时能开多少计算任务</td></tr><tr><td>功耗与能效比</td><td>每瓦算力，决定部署成本与散热</td></tr></tbody></table></div><div class="step"><div class="note">三要素回扣：数据、算法、算力同等重要。算法再好，算力不足也训不动大模型。</div></div></div><div class="footer"><span>CAICP · S 级第二轮 · 第 2 讲 · 数据、超参数与算力</span><div class="dots"></div><span class="pageno"></span></div></section><section class="slide"><div class="kicker">算力 · 并行计算</div><h1>CUDA / CANN：把重复乘加并行起来</h1><div class="lead">知道它们「是什么、靠什么提升计算效率」即可</div><div class="body"><div class="step"><div class="two"><div class="box"><h3>CUDA（NVIDIA）</h3><p>通用并行计算平台与编程模型：把卷积、矩阵乘法拆成大量线程，交给 GPU 核心同时算。</p></div><div class="box"><h3>CANN（华为昇腾）</h3><p>面向昇腾 NPU 的异构计算架构：把算子调度到 AI Core，用专用指令与算子库加速神经网络。</p></div></div></div><div class="step"><ul class="bul"><li><b>共同点</b>：把神经网络里大量重复的「乘加」从串行变成并行 → 训练/推理时间大幅缩短</li><li><b>为什么 AI 特别适合</b>：一次前向传播本质是几十万次相互独立的乘法加法，天然可并行</li><li><b>软硬协同</b>：算法（框架）→ 并行计算模型（CUDA/CANN）→ 芯片（GPU/NPU）</li></ul></div><div class="step"><div class="note">考法多为「简答/选择」：能说出并行化思路，以及 CUDA 对应 GPU、CANN 对应昇腾 NPU 即达标。</div></div></div><div class="footer"><span>CAICP · S 级第二轮 · 第 2 讲 · 数据、超参数与算力</span><div class="dots"></div><span class="pageno"></span></div></section><section class="slide"><div class="kicker">易错辨析 + 小测</div><h1>易错辨析与随堂小测</h1><div class="lead">先独立判断，再逐步对答案</div><div class="body"><div class="step"><div class="quiz"><div class="q">辨析：三句话对吗？</div><div class="opts">① 为公平起见，标准化所用的 μ 与 σ 应该在「训练集 + 测试集」上一起计算。<br>② 把「红/蓝/绿」编码成 1/2/3 会引入本不存在大小顺序。<br>③ 超参数（如学习率）可以通过反向传播自动学出来。</div></div></div><div class="step"><div class="answer"><b>解析：</b>① <b>错</b>：只能用训练集统计量，否则数据泄漏。② <b>对</b>：应使用 One-hot。③ <b>错</b>：超参数由人设定，靠验证集评估来调整。</div></div><div class="step"><div class="quiz"><div class="q">题｜训练集准确率 99%、验证集 62%，下列哪一步最不合适？</div><div class="opts">A. 增加数据增强　　B. 提前停止训练　　C. 继续加大网络层数　　D. 加入正则化</div></div></div><div class="step"><div class="answer"><b>解析：</b><b>C</b>。这是典型过拟合，加大容量只会更严重；应增强数据、早停、正则化或减小模型。</div></div></div><div class="footer"><span>CAICP · S 级第二轮 · 第 2 讲 · 数据、超参数与算力</span><div class="dots"></div><span class="pageno"></span></div></section><section class="slide"><div class="kicker">小结 / HOMEWORK</div><h1>本讲小结与课后任务</h1><div class="lead">下一讲把这套流程用 Python 真正跑一遍</div><div class="body"><div class="step"><div class="cards" style="--cols:3"><div class="card"><h3>数据四件套</h3><p>清洗（均值/插值）→ 集成（join/append）→ 变换（标准化/归一化/编码）→ 增强（图像/语音/文本）</p></div><div class="card"><h3>调优一条链</h3><p>训练损失 + 验证损失 → 判断过/欠拟合 → 一次只调一个超参数</p></div><div class="card"><h3>算力一句话</h3><p>GPU/NPU 的大规模并行乘加 + CUDA/CANN 的调度，把训练时间压下来</p></div></div></div><div class="step"><ul class="bul"><li>① 找一份含缺失值的表格，分别用均值替换与线性插值处理，说明各自适用条件</li><li>② 用一组数据分别做标准化与归一化，比较变换后的取值范围</li><li>③ 复盘「验证集调超参、测试集只评估一次」的理由，并写进错题本</li></ul></div><div class="step"><div class="note">下一讲：NumPy / Pandas / Matplotlib / scikit-learn / jieba —— 把上述每一步写成代码。</div></div></div><div class="footer"><span>CAICP · S 级第二轮 · 第 2 讲 · 数据、超参数与算力</span><div class="dots"></div><span class="pageno"></span></div></section></div></div>
+<div class="toolbar">
+  <div class="tb-title">第2讲 · 数据·超参·算力</div>
+  <div class="tb-mid">
+    <button class="tb" id="btnHome">目录</button>
+    <button class="tb" id="btnPrev">← 上一步</button>
+    <button class="tb primary" id="btnNext">下一步 →</button>
+    <button class="tb" id="btnAll">全部显示</button>
+    <button class="tb" id="btnFull">全屏</button>
+  </div>
+  <div class="tb-info" id="tbInfo"></div>
+</div>
+<div class="hintline">空格 / → 下一步　·　← 上一步　·　A 显示本页全部　·　R 重置本页　·　F 全屏　·　Home / End 首尾页</div>
+<script>
+(function(){
+  var slides = Array.prototype.slice.call(document.querySelectorAll('.slide'));
+  var canvas = document.getElementById('canvas');
+  var stage = document.getElementById('stage');
+  var i = 0, s = 0;
+  function steps(idx){ return Array.prototype.slice.call(slides[idx].querySelectorAll('.step')); }
+  function total(idx){ return steps(idx).length; }
+  function isCover(idx){ return slides[idx].classList.contains('cover'); }
+  function fit(){
+    var r = stage.getBoundingClientRect();
+    var k = Math.min(r.width/1280, r.height/720) * 0.985;
+    canvas.style.transform = 'scale(' + k + ')';
+  }
+  function render(){
+    slides.forEach(function(el,idx){ el.classList.toggle('active', idx===i); });
+    var st = steps(i), full = isCover(i);
+    st.forEach(function(el,k){ el.classList.toggle('visible', full || k < s); });
+    var dots = slides[i].querySelector('.dots');
+    if(dots){
+      var n = Math.max(total(i),1), html = '';
+      for(var k=0;k<n;k++) html += '<span class="dot'+(full||k<s?' on':'')+'"></span>';
+      dots.innerHTML = html;
+    }
+    var pn = slides[i].querySelector('.pageno');
+    if(pn) pn.textContent = (i+1) + ' / ' + slides.length;
+    document.getElementById('tbInfo').textContent =
+      '第 ' + (i+1) + ' / ' + slides.length + ' 页　·　步骤 ' + (full?total(i):s) + ' / ' + total(i);
+    try{ history.replaceState(null,'','#p'+(i+1)); }catch(e){}
+  }
+  function goto(idx){
+    i = Math.max(0, Math.min(slides.length-1, idx));
+    s = isCover(i) ? total(i) : Math.min(1, total(i));
+    render();
+  }
+  function next(){
+    if(s < total(i)){ s++; }
+    else if(i < slides.length-1){ i++; s = isCover(i)? total(i) : Math.min(1,total(i)); }
+    else return;
+    render();
+  }
+  function prev(){
+    if(s > 1){ s--; }
+    else if(i > 0){ i--; s = total(i); }
+    else { s = 0; }
+    render();
+  }
+  function showAll(){ s = total(i); render(); }
+  document.getElementById('btnNext').onclick = function(e){ e.stopPropagation(); next(); };
+  document.getElementById('btnPrev').onclick = function(e){ e.stopPropagation(); prev(); };
+  document.getElementById('btnAll').onclick = function(e){ e.stopPropagation(); showAll(); };
+  document.getElementById('btnHome').onclick = function(){ location.href='index.html'; };
+  document.getElementById('btnFull').onclick = function(e){ e.stopPropagation();
+    if(!document.fullscreenElement){ document.documentElement.requestFullscreen(); }
+    else { document.exitFullscreen(); }
+  };
+  canvas.addEventListener('click', function(e){
+    if(e.target.closest('a')) return;
+    next();
+  });
+  document.addEventListener('keydown', function(e){
+    var k = e.key;
+    if(k==='ArrowRight'||k===' '||k==='PageDown'||k==='Enter'){ e.preventDefault(); next(); }
+    else if(k==='ArrowLeft'||k==='PageUp'||k==='Backspace'){ e.preventDefault(); prev(); }
+    else if(k==='Home'){ e.preventDefault(); goto(0); }
+    else if(k==='End'){ e.preventDefault(); goto(slides.length-1); showAll(); }
+    else if(k==='a'||k==='A'){ showAll(); }
+    else if(k==='r'||k==='R'){ s = isCover(i)?total(i):Math.min(1,total(i)); render(); }
+    else if(k==='f'||k==='F'){ document.getElementById('btnFull').click(); }
+  });
+  window.addEventListener('resize', fit);
+  fit();
+  var m = /^#p(\d+)$/.exec(location.hash);
+  goto(m ? parseInt(m[1],10)-1 : 0);
+})();
+</script>
+</body>
+</html>

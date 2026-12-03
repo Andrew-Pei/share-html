@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CAICP S 级第二轮 · 四周备赛课件</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f4f7fc;color:#0f172a;
+  font-family:"Microsoft YaHei","PingFang SC","Hiragino Sans GB",Arial,sans-serif;line-height:1.6}
+.wrap{max-width:1080px;margin:0 auto;padding:54px 24px 70px}
+header{text-align:center;margin-bottom:38px}
+.kicker{display:inline-block;letter-spacing:.15em;font-size:13px;font-weight:800;color:#2563eb;
+  background:#e8efff;border-radius:999px;padding:6px 16px}
+h1{font-size:36px;margin:16px 0 8px;letter-spacing:-.01em}
+.sub{font-size:17px;color:#64748b;margin:0}
+.meta{font-size:14px;color:#94a3b8;margin-top:10px}
+.grid{display:grid;grid-template-columns:repeat(2,1fr);gap:18px}
+.card{background:#fff;border:1px solid #e2e8f0;border-radius:14px;padding:24px 26px;
+  box-shadow:0 4px 16px rgba(15,23,42,.05);display:flex;flex-direction:column}
+.card:hover{box-shadow:0 10px 30px rgba(15,23,42,.10);transform:translateY(-2px);transition:.2s}
+.week{font-size:13px;font-weight:800;letter-spacing:.1em;color:var(--c)}
+.card h2{font-size:23px;margin:8px 0 8px}
+.card p{font-size:15px;color:#64748b;margin:0 0 14px}
+.tags{display:flex;flex-wrap:wrap;gap:7px;margin-bottom:18px}
+.tag{font-size:13px;color:#475569;background:#f1f5f9;border-radius:6px;padding:4px 9px}
+a.go{margin-top:auto;align-self:flex-start;text-decoration:none;color:#fff;background:var(--c);
+  border-radius:8px;padding:9px 18px;font-size:15px;font-weight:700}
+a.go:hover{opacity:.88}
+.usage{margin-top:34px;background:#fff;border:1px solid #e2e8f0;border-radius:14px;padding:22px 26px}
+.usage h3{margin:0 0 10px;font-size:19px}
+.usage ul{margin:0;padding-left:22px;color:#475569;font-size:15px}
+footer{text-align:center;font-size:13px;color:#94a3b8;margin-top:34px}
+@media(max-width:720px){.grid{grid-template-columns:1fr}h1{font-size:28px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <div class="kicker">CAICP · 进阶级 S 级 · 第二轮</div>
+  <h1>四周备赛课件 · 每周一讲</h1>
+  <p class="sub">原理 → 数据 → 工具 → 数学与建模，按逻辑顺序逐条展开</p>
+  <div class="meta">依据 CAICP 学术大纲 2026/6 5.3 版本（2026.7.10）　·　共 4 讲，每讲约 90 分钟　·　内容逐步出现，支持键盘放映</div>
+</header>
+<div class="grid"><div class="card" style="--c:#2563eb"><div class="week">WEEK 1 · 第 1 讲</div><h2>神经网络与 CNN</h2><p>决策函数与损失函数、神经元与网络结构、训练闭环、CNN 三层结构与卷积手算</p><div class="tags"><span class="tag">决策函数 / 损失函数</span><span class="tag">神经元与前向传播</span><span class="tag">训练闭环与反向传播</span><span class="tag">CNN 结构与卷积计算</span></div><a class="go" href="week1.html">开始放映 →</a></div><div class="card" style="--c:#0d9488"><div class="week">WEEK 2 · 第 2 讲</div><h2>数据·超参·算力</h2><p>数据清洗/集成/变换/增强、超参数调优、过拟合与欠拟合、GPU/NPU 与 CUDA/CANN</p><div class="tags"><span class="tag">数据预处理四件套</span><span class="tag">超参数与调优策略</span><span class="tag">过拟合 / 欠拟合</span><span class="tag">芯片算力与并行计算</span></div><a class="go" href="week2.html">开始放映 →</a></div><div class="card" style="--c:#7c3aed"><div class="week">WEEK 3 · 第 3 讲</div><h2>Python 数据科学</h2><p>NumPy 数组与向量运算、Pandas 读写清洗、Matplotlib 绘图、scikit-learn 建模、jieba 与代码质量</p><div class="tags"><span class="tag">NumPy 数组与向量化</span><span class="tag">Pandas 读取/清洗/预处理</span><span class="tag">Matplotlib 图表与坐标轴</span><span class="tag">sklearn 建模 + jieba</span></div><a class="go" href="week3.html">开始放映 →</a></div><div class="card" style="--c:#ea580c"><div class="week">WEEK 4 · 第 4 讲</div><h2>数学与计算建模</h2><p>最小二乘/极大似然/贝叶斯、导数与梯度下降、按规则运算、有限状态自动机、反馈系统、全纲串联与模拟演练</p><div class="tags"><span class="tag">最小二乘 / 极大似然 / 贝叶斯</span><span class="tag">导数、梯度与梯度下降</span><span class="tag">矩阵·卷积·激活函数手算</span><span class="tag">状态机与反馈系统 + 冲刺</span></div><a class="go" href="week4.html">开始放映 →</a></div></div>
+<div class="usage">
+  <h3>放映说明</h3>
+  <ul>
+    <li>点击页面、按 <b>空格 / →</b>：显示下一个内容块或翻到下一页；<b>←</b>：回退一步。</li>
+    <li><b>A</b> 显示本页全部内容，<b>R</b> 重置本页，<b>F</b> 全屏，<b>Home / End</b> 跳到首 / 末页。</li>
+    <li>每页内容按讲解逻辑依次出现：先出题目、后出解析；先出概念、后出例子，方便边讲边推进。</li>
+    <li>封面不加动画；同一逻辑块的元素同时出现，避免逐个点击打断节奏。</li>
+  </ul>
+</div>
+<footer>重庆八中 · 人工智能备赛课程　|　四讲覆盖大纲 3.2 全部条目，并回扣 3.1 高频点</footer>
+</div>
+</body>
+</html>

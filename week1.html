@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CAICP 第1讲 从决策函数到卷积神经网络</title>
+<style>
+:root{
+  --accent:#2563eb;
+  --ink:#0f172a;--muted:#64748b;--line:#e2e8f0;--panel:#f8fafc;
+}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{background:#e8edf5;color:var(--ink);font-family:"Microsoft YaHei","PingFang SC","Hiragino Sans GB",Arial,sans-serif;
+  display:flex;flex-direction:column;align-items:center;overflow:hidden}
+.stage{flex:1;width:100%;display:flex;align-items:center;justify-content:center;overflow:hidden}
+#canvas{width:1280px;height:720px;position:relative;background:#fff;border-radius:14px;
+  box-shadow:0 18px 50px rgba(15,23,42,.18);transform-origin:center center;overflow:hidden}
+.slide{position:absolute;inset:0;display:none;flex-direction:column;padding:42px 70px 56px}
+.slide.active{display:flex}
+.kicker{font-size:14px;letter-spacing:.16em;color:var(--accent);font-weight:800;margin-bottom:6px}
+h1{font-size:34px;line-height:1.2;margin:0 0 6px;letter-spacing:-.01em}
+.lead{font-size:17px;line-height:1.4;color:var(--muted);margin:0 0 14px}
+.body{flex:1;display:flex;flex-direction:column;gap:11px;overflow:hidden}
+.step{flex:0 0 auto;opacity:0;visibility:hidden;transform:translateY(12px);
+  transition:opacity .34s ease,transform .34s ease,visibility 0s linear .34s}
+.step.visible{opacity:1;visibility:visible;transform:none;
+  transition:opacity .34s ease,transform .34s ease,visibility 0s}
+.no-anim .step{transition:none!important;transform:none}
+.footer{position:absolute;left:0;right:0;bottom:0;height:44px;padding:0 70px;display:flex;
+  align-items:center;justify-content:space-between;font-size:13px;color:#94a3b8;border-top:1px solid var(--line)}
+.dots{display:flex;gap:6px;align-items:center}
+.dot{width:7px;height:7px;border-radius:50%;background:#cbd5e1}
+.dot.on{background:var(--accent);transform:scale(1.25)}
+/* 通用组件 */
+.bul{margin:0;padding-left:24px;font-size:18px;line-height:1.58}
+.bul li{margin:0 0 2px}
+.bul li::marker{color:var(--accent)}
+.bul.sm{font-size:16px;line-height:1.5}
+.cards{display:grid;grid-template-columns:repeat(var(--cols,3),1fr);gap:11px}
+.card{background:var(--panel);border:1px solid var(--line);border-left:4px solid var(--accent);
+  border-radius:10px;padding:11px 14px}
+.card h3{margin:0 0 4px;font-size:17px}
+.card p{margin:0;font-size:15px;line-height:1.5;color:#475569}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.box{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px 16px}
+.box h3{margin:0 0 6px;font-size:18px;color:var(--accent)}
+.box p{margin:0;font-size:15.5px;line-height:1.5;color:#475569}
+.code{background:#0f172a;color:#e2e8f0;border-radius:10px;padding:12px 18px;margin:0;
+  font:15px/1.5 Consolas,"Courier New","Microsoft YaHei",monospace;white-space:pre-wrap}
+.code .cm{color:#8aa0bd}.code .kw{color:#7dd3fc}.code .st{color:#fca5a5}
+.code .num{color:#fcd34d}.code .fn{color:#c4b5fd}
+table.tbl{width:100%;border-collapse:collapse;font-size:16px;background:#fff}
+table.tbl th{background:#f1f5fb;color:var(--accent);text-align:left;padding:7px 12px;border-bottom:2px solid var(--accent)}
+table.tbl td{padding:6px 12px;border-bottom:1px solid var(--line);color:#475569;line-height:1.45}
+table.tbl tr:last-child td{border-bottom:none}
+.note{background:#fffbeb;border-left:4px solid #f59e0b;border-radius:8px;padding:9px 14px;
+  font-size:16px;line-height:1.5;color:#78350f}
+.answer{background:#ecfdf5;border-left:4px solid #10b981;border-radius:8px;padding:9px 14px;
+  font-size:16px;line-height:1.5;color:#065f46}
+.quiz{background:#f8fafc;border:1px solid var(--line);border-radius:10px;padding:12px 18px}
+.quiz .q{font-weight:800;font-size:18px;margin-bottom:4px}
+.quiz .opts{font-size:16px;line-height:1.6;color:#475569}
+.tag{display:inline-block;background:#eef2ff;color:var(--accent);border-radius:6px;
+  padding:2px 10px;font-size:14px;font-weight:800;margin-right:8px}
+.small{font-size:16px;color:#64748b;line-height:1.6}
+.formula{font:20px/1.4 "Cambria Math",Consolas,serif;background:#f1f5fb;border-radius:8px;
+  padding:8px 16px;display:inline-block;color:#1e293b}
+svg.diagram{display:block;margin:0 auto;max-width:100%;height:auto}
+.flow{display:flex;align-items:stretch;gap:8px}
+.flow .node{flex:1;background:#f1f5fb;border:1px solid #d7e2f7;border-radius:9px;
+  padding:9px 9px;text-align:center;font-size:15px;font-weight:700;color:#1e3a8a;line-height:1.45}
+.flow .node small{display:block;font-weight:400;color:#64748b;font-size:13px;margin-top:3px}
+.flow .arrow{display:flex;align-items:center;color:var(--accent);font-size:22px;font-weight:800}
+.pill{display:inline-block;border:1px solid var(--accent);color:var(--accent);border-radius:999px;
+  padding:3px 12px;font-size:15px;font-weight:700;margin:0 8px 8px 0}
+.hl{color:var(--accent);font-weight:800}
+.mono{font-family:Consolas,"Courier New",monospace}
+.center{text-align:center}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:11px}
+.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:11px}
+.smallcard{background:var(--panel);border:1px solid var(--line);border-radius:9px;padding:9px 12px;font-size:15px;line-height:1.45;color:#475569}
+.smallcard b{color:var(--ink)}
+/* 封面 */
+.slide.cover{background:linear-gradient(125deg,#ffffff 0%,#f4f7fd 60%,#eaf0fc 100%)}
+.cover-inner{flex:1;display:flex;flex-direction:column;justify-content:center}
+.cover .bigweek{position:absolute;right:64px;top:36px;font-size:150px;font-weight:900;
+  color:var(--accent);opacity:.09;line-height:1}
+.cover h1{font-size:58px;margin:14px 0 18px}
+.cover .sub{font-size:23px;color:#475569;line-height:1.6;margin:0}
+.cover .meta{margin-top:34px;font-size:17px;color:#64748b;line-height:1.9}
+.cover .bar{width:88px;height:6px;border-radius:3px;background:var(--accent);margin-bottom:26px}
+/* 工具条 */
+.toolbar{width:100%;height:54px;flex:0 0 54px;display:flex;align-items:center;justify-content:space-between;
+  padding:0 22px;background:#fff;border-top:1px solid #dbe3ef;gap:12px}
+.tb-title{font-size:14px;color:#475569;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tb-mid{display:flex;gap:8px;align-items:center}
+.tb-info{font-size:14px;color:#64748b;min-width:190px;text-align:right}
+button.tb{border:1px solid #dbe3ef;background:#f8fafc;color:#334155;border-radius:8px;
+  padding:7px 14px;font-size:14px;cursor:pointer;font-family:inherit}
+button.tb:hover{background:#eef2ff;border-color:var(--accent);color:var(--accent)}
+button.tb.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+button.tb.primary:hover{opacity:.9;color:#fff}
+.hintline{width:100%;height:22px;line-height:22px;flex:0 0 22px;text-align:center;font-size:12px;color:#94a3b8;background:#fff}
+@media print{.toolbar,.hintline{display:none}}
+</style>
+</head>
+<body>
+<div class="stage" id="stage"><div id="canvas"><section class="slide cover no-anim"><div class="bigweek">W1</div><div class="cover-inner"><div class="bar"></div><div class="kicker">CAICP 进阶级 · S 级第二轮 · 第 1 讲</div><h1>从决策函数到卷积神经网络</h1><p class="sub">第 1 讲 · 神经网络原理、训练过程与 CNN 结构</p><div class="meta">依据：CAICP 学术大纲 2026/6 5.3 版本（2026.7.10）<br>对应：3.2.1 人工智能原理（决策/损失、神经网络、CNN）+ 3.1 回扣<br>节奏：每周 1 讲，共 4 讲　·　讲解 40′ + 例题 30′ + 小测 15′ + 任务 5′</div></div><div class="footer"><span>CAICP · S 级第二轮 · 第 1 讲 · 神经网络与 CNN</span><div class="dots"></div><span class="pageno"></span></div></section><section class="slide"><div class="kicker">课程地图 / ROADMAP</div><h1>四周，把 S 级第二轮串成一条线</h1><div class="lead">第二轮涵盖第一轮全部内容；本月按「原理 → 数据 → 工具 → 数学与建模」推进</div><div class="body"><div class="step"><div class="flow"><div class="node">W1 神经网络与 CNN<small>模型怎么学</small></div><div class="arrow">→</div><div class="node">W2 数据·超参·算力<small>怎么学得更好</small></div><div class="arrow">→</div><div class="node">W3 Python 数据科学<small>用什么实现</small></div><div class="arrow">→</div><div class="node">W4 数学与计算建模<small>为什么成立</small></div></div></div><div class="step"><div class="cards" style="--cols:3"><div class="card"><h3>考试依据</h3><p>大纲 3.2 全部条目 + 3.1 高频点；原理 / 应用 / 伦理三板块</p></div><div class="card"><h3>能力四级</h3><p>掌握「写得出」·理解「看得懂」·仿用「有提示写得出」·识别「有提示看得懂」</p></div><div class="card"><h3>本讲目标</h3><p>能说清「数据 → 模型 → 损失 → 更新」闭环，能分析一个 CNN 的结构</p></div></div></div><div class="step"><div class="note">2026 版大纲新增「分析代码表现、识别代码质量」，降低纯语法记忆：会读懂、会仿用比背语法更重要。</div></div></div><div class="footer"><span>CAICP · S 级第二轮 · 第 1 讲 · 神经网络与 CNN</span><div class="dots"></div><span class="pageno"></span></div></section><section class="slide"><div class="kicker">考纲定位</div><h1>S 级第二轮到底考什么</h1><div class="lead">先把范围画清楚，再决定每一周讲多深</div><div class="body"><div class="step"><div class="cards" style="--cols:3"><div class="card"><h3>① 人工智能知识 · 原理</h3><p>决策函数 / 损失函数、神经网络结构与训练、CNN、数据预处理、超参数、芯片与算力</p></div><div class="card"><h3>② Python 编程技能</h3><p>NumPy、Pandas、Matplotlib、scikit-learn，以及文档帮助下的第三方库（jieba）</p></div><div class="card"><h3>③ 计算思维</h3><p>数学基础：最小二乘 / 极大似然 / 贝叶斯 / 导数 / 梯度；计算建模：过拟合、状态机、反馈</p></div></div></div><div class="step"><table class="tbl"><thead><tr><th>能力级别</th><th>含义</th><th>考场表现</th></tr></thead><tbody><tr><td>掌握</td><td>写得出</td><td>不依赖提示，独立完成代码编写</td></tr><tr><td>理解</td><td>看得懂</td><td>不需要提示，能理解代码逻辑</td></tr><tr><td>仿用</td><td>有提示写得出</td><td>在语法提示下完成代码</td></tr><tr><td>识别</td><td>有提示看得懂</td><td>在语法提示下理解代码、发现错误</td></tr></tbody></table></div><div class="step"><div class="note">三板块中「伦理」虽在 3.1 已考，仍会在综合题里出现；应用板块要能区分 Transformer、具身智能、AI for Science 等概念。</div></div></div><div class="footer"><span>CAICP · S 级第二轮 · 第 1 讲 · 神经网络与 CNN</span><div class="dots"></div><span class="pageno"></span></div></section><section class="slide"><div class="kicker">第一轮回扣</div><h1>先站稳：三组高频概念</h1><div class="lead">第二轮默认已掌握第一轮，先把最容易混的分清楚</div><div class="body"><div class="step"><div class="cards" style="--cols:3"><div class="card"><h3>监督学习</h3><p>数据带「标签」：回归预测连续值（房价），分类预测离散类别（猫/狗）</p></div><div class="card"><h3>无监督学习</h3><p>数据无标签：聚类按相似度分组（K-means），不预测已知答案</p></div><div class="card"><h3>半监督 / 强化</h3><p>半监督：少量标签 + 大量无标签；强化：与环境交互，用奖励/惩罚学策略</p></div></div></div><div class="step"><table class="tbl"><thead><tr><th>任务</th><th>常见算法（第一轮要求）</th><th>输出</th></tr></thead><tbody><tr><td>回归</td><td>线性回归、多项式回归</td><td>连续数值</td></tr><tr><td>分类</td><td>KNN、SVM、决策树、多层感知机 MLP</td><td>类别 / 概率</td></tr><tr><td>聚类</td><td>K-means</td><td>簇编号</td></tr></tbody></table></div><div class="step"><div class="note">评估工具也要带回扣：准确率、混淆矩阵；训练集 / 验证集 / 测试集各自作用；数据质量与算法偏差都会造成误差。</div></div></div><div class="footer"><span>CAICP · S 级第二轮 · 第 1 讲 · 神经网络与 CNN</span><div class="dots"></div><span class="pageno"></span></div></section><section class="slide"><div class="kicker">原理 · 决策函数</div><h1>决策函数：模型到底在「算」什么</h1><div class="lead">把「人工智能」翻译成一个可写的数学对象</div><div class="body"><div class="step"><ul class="bul"><li>模型就是一个函数 <span class="hl">f(x) → ŷ</span>：输入特征 x，输出预测 ŷ</li><li>分类时 f 画出的是<b>决策边界</b>；回归时 f 是一条<b>拟合曲线</b></li><li>参数 w、b 决定函数形状，「学习」就是找到一组合适的参数</li></ul></div><div class="step"><div><span class="formula">线性：f(x) = w·x + b</span>　　<span class="formula">带激活：f(x) = g(Wx + b)</span></div></div><div class="step"><div class="two"><div class="box"><h3>线性可分的例子</h3><p>用「学习时长 + 正确率」两个特征划分是否及格，一条直线就能分开。</p></div><div class="box"><h3>线性不可分的例子</h3><p>异或 XOR：两点对角同类，任何直线都分不开 → 需要隐藏层与非线性激活。</p></div></div></div><div class="step"><div class="note">高频问法：加入隐藏层 / 激活函数后，决策边界能从直线变成曲线，模型表达能力增强。</div></div></div><div class="footer"><span>CAICP · S 级第二轮 · 第 1 讲 · 神经网络与 CNN</span><div class="dots"></div><span class="pageno"></span></div></section><section class="slide"><div class="kicker">原理 · 损失函数</div><h1>损失函数：把「错得多离谱」变成一个数字</h1><div class="lead">没有可量化的误差，就没有可优化的目标</div><div class="body"><div class="step"><ul class="bul"><li>损失 <span class="hl">L(ŷ, y)</span> 衡量预测与真实值的差距；训练目标 = 最小化平均损失</li><li>决策函数负责「给答案」，损失函数负责「打分」，两者配合才能训练</li></ul></div><div class="step"><div class="two"><div class="box"><h3>回归：均方误差 MSE</h3><p>L = (1/n)·Σ(ŷᵢ − yᵢ)²<br>对大误差惩罚更重；对应第一轮的 MAE / MSE 误差评估。</p></div><div class="box"><h3>分类：交叉熵 Cross-Entropy</h3><p>L = −Σ yᵢ·log(ŷᵢ)<br>真实类别预测概率越低，损失越大；常与 Softmax 输出配合。</p></div></div></div><div class="step"><div class="grid3"><div class="smallcard"><b>例题</b>：真值 y=[1, 0, 1]，预测 ŷ=[0.9, 0.2, 0.6]</div><div class="smallcard"><b>逐项</b>：(0.1)² + (0.2)² + (−0.4)² = 0.01+0.04+0.16 = 0.21</div><div class="smallcard"><b>MSE</b> = 0.21 / 3 = <b>0.07</b>；误差越小说明拟合越好</div></div></div><div class="step"><div class="note">决策函数与损失函数的「含义」是 3.2.1 明文考点：要能用一句话分别说清，并指出谁在优化谁。</div></div></div><div class="footer"><span>CAICP · S 级第二轮 · 第 1 讲 · 神经网络与 CNN</span><div class="dots"></div><span class="pageno"></span></div></section><section class="slide"><div class="kicker">原理 · 神经元</div><h1>神经元：加权求和 + 激活</h1><div class="lead">一个神经元 = 一次线性组合 + 一次非线性变换</div><div class="body"><div class="step"><svg class="diagram" width="920" height="185" viewBox="0 0 920 185" xmlns="http://www.w3.org/2000/svg"><text x="60" y="18" font-size="14" fill="#64748b">输入</text><text x="360" y="18" font-size="14" fill="#64748b">加权求和</text><text x="580" y="18" font-size="14" fill="#64748b">激活函数</text><text x="820" y="18" font-size="14" fill="#64748b">输出</text><text x="40" y="50" font-size="16" fill="#0f172a">x1</text><circle cx="90" cy="45" r="14" fill="#fef3c7" stroke="#f59e0b" stroke-width="2"/><line x1="104" y1="45" x2="372" y2="90" stroke="#cbd5e1" stroke-width="1.6"/><text x="205" y="37" font-size="13" fill="#64748b">w1</text><text x="40" y="95" font-size="16" fill="#0f172a">x2</text><circle cx="90" cy="90" r="14" fill="#fef3c7" stroke="#f59e0b" stroke-width="2"/><line x1="104" y1="90" x2="372" y2="90" stroke="#cbd5e1" stroke-width="1.6"/><text x="205" y="82" font-size="13" fill="#64748b">w2</text><text x="40" y="140" font-size="16" fill="#0f172a">x3</text><circle cx="90" cy="135" r="14" fill="#fef3c7" stroke="#f59e0b" stroke-width="2"/><line x1="104" y1="135" x2="372" y2="90" stroke="#cbd5e1" stroke-width="1.6"/><text x="205" y="127" font-size="13" fill="#64748b">w3</text><circle cx="400" cy="90" r="28" fill="#dbeafe" stroke="#2563eb" stroke-width="2"/><text x="400" y="98" text-anchor="middle" font-size="22" fill="#1e3a8a">Σ</text><line x1="428" y1="90" x2="570" y2="90" stroke="#94a3b8" stroke-width="2"/><rect x="570" y="62" width="120" height="56" rx="9" fill="#ede9fe" stroke="#7c3aed" stroke-width="2"/><text x="630" y="96" text-anchor="middle" font-size="17" fill="#5b21b6">g(z)</text><line x1="690" y1="90" x2="806" y2="90" stroke="#94a3b8" stroke-width="2"/><circle cx="830" cy="90" r="14" fill="#dcfce7" stroke="#16a34a" stroke-width="2"/><text x="865" y="96" font-size="16" fill="#0f172a">a</text><text x="400" y="165" text-anchor="middle" font-size="15" fill="#475569">z = Σ wᵢxᵢ + b　→　a = g(z)</text></svg></div><div class="step"><ul class="bul"><li><span class="mono">z = Σ wᵢxᵢ + b</span>：输入乘权重再加偏置；<span class="mono">a = g(z)</span>：激活后输出</li><li>Sigmoid 把值压到 (0,1)，适合输出概率；ReLU = max(0, z)，计算快、缓解梯度消失</li></ul></div><div class="step"><table class="tbl"><thead><tr><th>激活函数</th><th>表达式</th><th>典型用途</th></tr></thead><tbody><tr><td>Sigmoid</td><td>1 / (1 + e⁻ᶻ)</td><td>二分类输出概率</td></tr><tr><td>ReLU</td><td>max(0, z)</td><td>隐藏层默认选择</td></tr><tr><td>无激活（线性）</td><td>a = z</td><td>多层叠加仍等价于一层线性变换</td></tr></tbody></table></div><div class="step"><div class="note">大纲 3.2.3 明确要求「按给定运算规则完成 Sigmoid、ReLU 运算」，第 4 讲会带大家手算。</div></div></div><div class="footer"><span>CAICP · S 级第二轮 · 第 1 讲 · 神经网络与 CNN</span><div class="dots"></div><span class="pageno"></span></div></section><section class="slide"><div class="kicker">原理 · 网络结构</div><h1>从神经元到网络：输入层 / 隐藏层 / 输出层</h1><div class="lead">3.2.1 要求「掌握神经网络的基本结构、训练方法和应用过程」</div><div class="body"><div class="step"><svg class="diagram" width="960" height="235" viewBox="0 0 960 235" xmlns="http://www.w3.org/2000/svg"><line x1="127" y1="55" x2="443" y2="35" stroke="#d7e2f7" stroke-width="1.4"/><line x1="127" y1="55" x2="443" y2="85" stroke="#d7e2f7" stroke-width="1.4"/><line x1="127" y1="55" x2="443" y2="135" stroke="#d7e2f7" stroke-width="1.4"/><line x1="127" y1="55" x2="443" y2="185" stroke="#d7e2f7" stroke-width="1.4"/><line x1="127" y1="110" x2="443" y2="35" stroke="#d7e2f7" stroke-width="1.4"/><line x1="127" y1="110" x2="443" y2="85" stroke="#d7e2f7" stroke-width="1.4"/><line x1="127" y1="110" x2="443" y2="135" stroke="#d7e2f7" stroke-width="1.4"/><line x1="127" y1="110" x2="443" y2="185" stroke="#d7e2f7" stroke-width="1.4"/><line x1="127" y1="165" x2="443" y2="35" stroke="#d7e2f7" stroke-width="1.4"/><line x1="127" y1="165" x2="443" y2="85" stroke="#d7e2f7" stroke-width="1.4"/><line x1="127" y1="165" x2="443" y2="135" stroke="#d7e2f7" stroke-width="1.4"/><line x1="127" y1="165" x2="443" y2="185" stroke="#d7e2f7" stroke-width="1.4"/><line x1="477" y1="35" x2="793" y2="85" stroke="#d7e2f7" stroke-width="1.4"/><line x1="477" y1="35" x2="793" y2="150" stroke="#d7e2f7" stroke-width="1.4"/><line x1="477" y1="85" x2="793" y2="85" stroke="#d7e2f7" stroke-width="1.4"/><line x1="477" y1="85" x2="793" y2="150" stroke="#d7e2f7" stroke-width="1.4"/><line x1="477" y1="135" x2="793" y2="85" stroke="#d7e2f7" stroke-width="1.4"/><line x1="477" y1="135" x2="793" y2="150" stroke="#d7e2f7" stroke-width="1.4"/><line x1="477" y1="185" x2="793" y2="85" stroke="#d7e2f7" stroke-width="1.4"/><line x1="477" y1="185" x2="793" y2="150" stroke="#d7e2f7" stroke-width="1.4"/><circle cx="110" cy="55" r="17" fill="#fef3c7" stroke="#f59e0b" stroke-width="2"/><circle cx="110" cy="110" r="17" fill="#fef3c7" stroke="#f59e0b" stroke-width="2"/><circle cx="110" cy="165" r="17" fill="#fef3c7" stroke="#f59e0b" stroke-width="2"/><circle cx="460" cy="35" r="17" fill="#dbeafe" stroke="#2563eb" stroke-width="2"/><circle cx="460" cy="85" r="17" fill="#dbeafe" stroke="#2563eb" stroke-width="2"/><circle cx="460" cy="135" r="17" fill="#dbeafe" stroke="#2563eb" stroke-width="2"/><circle cx="460" cy="185" r="17" fill="#dbeafe" stroke="#2563eb" stroke-width="2"/><circle cx="810" cy="85" r="17" fill="#dcfce7" stroke="#16a34a" stroke-width="2"/><circle cx="810" cy="150" r="17" fill="#dcfce7" stroke="#16a34a" stroke-width="2"/><text x="110" y="225" text-anchor="middle" font-size="16" fill="#475569">输入层 · 特征</text><text x="460" y="225" text-anchor="middle" font-size="16" fill="#475569">隐藏层 · 特征抽象</text><text x="810" y="225" text-anchor="middle" font-size="16" fill="#475569">输出层 · 结果</text><text x="630" y="20" text-anchor="middle" font-size="15" fill="#2563eb">前向传播 →</text></svg></div><div class="step"><ul class="bul"><li><b>输入层</b>接收特征（如像素、统计量）；<b>隐藏层</b>逐层抽象；<b>输出层</b>给出类别概率或回归值</li><li>前向传播：逐层计算 <span class="mono">a⁽ˡ⁾ = g(W⁽ˡ⁾a⁽ˡ⁻¹⁾ + b⁽ˡ⁾)</span>，直到得到预测</li></ul></div><div class="step"><div class="two"><div class="box"><h3>多层感知机 MLP</h3><p>每层与下一层全连接，用于表格数据的简单判断（第一轮已要求「掌握用法」）。</p></div><div class="box"><h3>「深」在哪里</h3><p>隐藏层更多 → 特征层次更丰富；代价是参数更多、更需要数据与算力。</p></div></div></div><div class="step"><div class="note">结构题常见问法：数层数、数参数、判断输出维度、说明某层作用。</div></div></div><div class="footer"><span>CAICP · S 级第二轮 · 第 1 讲 · 神经网络与 CNN</span><div class="dots"></div><span class="pageno"></span></div></section><section class="slide"><div class="kicker">原理 · 训练方法</div><h1>训练闭环：前向 → 损失 → 反向 → 更新</h1><div class="lead">模型不是被「写」出来的，是被「迭代」出来的</div><div class="body"><div class="step"><div class="flow"><div class="node">① 前向传播<small>算出 ŷ</small></div><div class="arrow">→</div><div class="node">② 计算损失<small>L(ŷ, y)</small></div><div class="arrow">→</div><div class="node">③ 反向传播<small>求梯度 ∂L/∂w</small></div><div class="arrow">→</div><div class="node">④ 参数更新<small>w ← w − η·梯度</small></div></div></div><div class="step"><ul class="bul"><li>反向传播用链式法则把误差「分摊」到每个参数；梯度下降沿损失下降方向更新</li><li>重复多个 <b>epoch</b>：损失逐步下降并收敛，模型完成学习；训练结束才用测试集评估</li></ul></div><div class="step"><div class="two"><div class="box"><h3>三个量别混淆</h3><p><b>epoch</b>：全量数据过一遍；<b>batch</b>：一次更新用的小批样本；<b>iteration</b>：更新次数。</p></div><div class="box"><h3>学习率 η</h3><p>太大：震荡甚至发散；太小：收敛极慢。η 属于<b>超参数</b>，第 2 讲专门练调优。</p></div></div></div><div class="step"><div class="note">本讲只要求说清闭环；「梯度为什么是这个方向」留到第 4 讲用导数与梯度下降严格推导。</div></div></div><div class="footer"><span>CAICP · S 级第二轮 · 第 1 讲 · 神经网络与 CNN</span><div class="dots"></div><span class="pageno"></span></div></section><section class="slide"><div class="kicker">原理 · 深度学习</div><h1>深度学习与典型架构</h1><div class="lead">从「人工设计特征」走向「自动学习特征」</div><div class="body"><div class="step"><ul class="bul"><li>深度学习 = 多层神经网络 + 端到端表示学习：底层学边缘/纹理，高层学部件/语义</li><li>大纲要求：理解深度学习的基本概念与典型神经网络架构，重点是 <b>CNN</b></li></ul></div><div class="step"><div class="cards" style="--cols:3"><div class="card"><h3>MLP 多层感知机</h3><p>全连接结构，适合结构化 / 表格数据的简单判断</p></div><div class="card"><h3>CNN 卷积神经网络</h3><p>局部连接 + 权值共享，天然适合图像的网格结构</p></div><div class="card"><h3>其他架构（了解）</h3><p>Transformer 注意力、序列模型等，能区分主要能力与场景即可</p></div></div></div><div class="step"><div><span class="pill">卷积层</span><span class="pill">池化层</span><span class="pill">全连接层</span><span class="pill">特征图</span><span class="pill">通道</span><span class="pill">感受野</span></div></div><div class="step"><div class="note">应用板块还会考热点概念（Transformer、具身智能、规模定律、世界模型）与 AI for Science 的科研第五范式，第 4 讲统一回扣。</div></div></div><div class="footer"><span>CAICP · S 级第二轮 · 第 1 讲 · 神经网络与 CNN</span><div class="dots"></div><span class="pageno"></span></div></section><section class="slide"><div class="kicker">原理 · CNN 结构</div><h1>CNN：卷积 → 池化 → 全连接</h1><div class="lead">能「分析卷积神经网络的结构」是本讲的硬要求</div><div class="body"><div class="step"><div class="flow"><div class="node">输入图像<small>28×28×1</small></div><div class="arrow">→</div><div class="node">卷积层<small>提局部特征</small></div><div class="arrow">→</div><div class="node">池化层<small>下采样降维</small></div><div class="arrow">→</div><div class="node">全连接层<small>汇总特征</small></div><div class="arrow">→</div><div class="node">输出<small>类别概率</small></div></div></div><div class="step"><table class="tbl"><thead><tr><th>层</th><th>做什么</th><th>关键性质</th></tr></thead><tbody><tr><td>卷积层</td><td>卷积核在图像上滑动做加权求和，得到特征图</td><td>局部连接、权值共享；核的个数 = 输出通道数</td></tr><tr><td>池化层</td><td>在窗口内取最大值 / 平均值</td><td>降维、减少参数、对小位移更鲁棒；无可学习参数</td></tr><tr><td>全连接层</td><td>把展平的特征映射到类别分数</td><td>参数量最大，常接在网络末端</td></tr></tbody></table></div><div class="step"><div class="note">结构分析答题模板：输入尺寸 → 每层输出尺寸/通道数 → 参数量 → 分类头 → 损失函数。</div></div></div><div class="footer"><span>CAICP · S 级第二轮 · 第 1 讲 · 神经网络与 CNN</span><div class="dots"></div><span class="pageno"></span></div></section><section class="slide"><div class="kicker">原理 · 卷积手算</div><h1>卷积层如何提取图像特征（3×3 手算）</h1><div class="lead">核像「模板」：匹配到相似模式，输出值就大</div><div class="body"><div class="step"><div class="two"><div><div class="box"><h3>输入矩阵 3×3</h3><p><span class="mono">1　2　0<br>3　1　2<br>0　1　1</span></p></div></div><div><div class="box"><h3>卷积核 2×2</h3><p><span class="mono">1　0<br>0　1</span>（对角线模板）</p></div></div></div></div><div class="step"><div><span class="formula">输出(0,0) = 1×1 + 2×0 + 3×0 + 1×1 = 2</span></div></div><div class="step"><div class="two"><div><table class="tbl"><thead><tr><th>输出位置</th><th>计算</th><th>值</th></tr></thead><tbody><tr><td>(0,0)</td><td>1·1+2·0+3·0+1·1</td><td>2</td></tr><tr><td>(0,1)</td><td>2·1+0·0+1·0+2·1</td><td>4</td></tr><tr><td>(1,0)</td><td>3·1+1·0+0·0+1·1</td><td>4</td></tr><tr><td>(1,1)</td><td>1·1+2·0+1·0+1·1</td><td>2</td></tr></tbody></table></div><div><div class="box"><h3>输出特征图 2×2</h3><p><span class="mono">2　4<br>4　2</span><br>右下 2×2 区域与「对角线模板」高度匹配 → 响应大，这就是「提取特征」。</p></div></div></div></div><div class="step"><div class="note">大纲 3.2.3 要求按给定规则完成卷积运算；第 4 讲会再练一轮，务必做到不依赖计算器。</div></div></div><div class="footer"><span>CAICP · S 级第二轮 · 第 1 讲 · 神经网络与 CNN</span><div class="dots"></div><span class="pageno"></span></div></section><section class="slide"><div class="kicker">易错辨析</div><h1>易错辨析：把概念说准</h1><div class="lead">先判断，再核对——这三类说法最常见于选择题</div><div class="body"><div class="step"><div class="quiz"><div class="q">判断题：下面三句话对吗？</div><div class="opts">① 池化层需要通过反向传播学习一组池化核参数。<br>② 卷积层输出特征图的通道数，由卷积核的个数决定。<br>③ 若所有层都不使用激活函数，堆叠 3 层仍只能表示线性映射。</div></div></div><div class="step"><div class="answer"><b>解析：</b>① <b>错</b>：最大/平均池化是固定规则，没有可学习参数。② <b>对</b>：一个核生成一张特征图，8 个核即 8 通道。③ <b>对</b>：线性变换的复合仍是线性变换，必须靠激活函数引入非线性。</div></div><div class="step"><div class="note">答题关键词要写全：局部连接、权值共享、下采样、非线性、特征图 / 通道。</div></div></div><div class="footer"><span>CAICP · S 级第二轮 · 第 1 讲 · 神经网络与 CNN</span><div class="dots"></div><span class="pageno"></span></div></section><section class="slide"><div class="kicker">随堂小测</div><h1>随堂小测（先做，再对答案）</h1><div class="lead">两道题，检验本讲是否真的落地</div><div class="body"><div class="step"><div class="quiz"><div class="q">题 1｜一张 28×28 灰度图，使用 8 个 3×3 卷积核，步长 1、不填充，输出特征图尺寸是？</div><div class="opts">A. 28×28×1　　B. 26×26×8　　C. 28×28×8　　D. 9×9×8</div></div></div><div class="step"><div class="quiz"><div class="q">题 2｜训练中交叉熵损失持续上升，最可能的原因是什么？</div><div class="opts">A. 学习率过大　　B. 模型已经收敛　　C. 数据标签完全正确　　D. 使用了 ReLU</div></div></div><div class="step"><div class="answer"><b>解析：</b>题 1：<b>B</b>。无填充、步长 1 时边长 = 28 − 3 + 1 = 26，通道数 = 核个数 8。<br>题 2：<b>A</b>。学习率过大可能让参数更新越过最优点，损失震荡甚至上升；应减小 η 或检查梯度。</div></div><div class="step"><div class="note">完成标准：能独立画出「输入 → 卷积 → 池化 → 全连接 → 输出」并标注每层尺寸与作用。</div></div></div><div class="footer"><span>CAICP · S 级第二轮 · 第 1 讲 · 神经网络与 CNN</span><div class="dots"></div><span class="pageno"></span></div></section><section class="slide"><div class="kicker">小结 / HOMEWORK</div><h1>本讲小结与课后任务</h1><div class="lead">下周进入「数据、超参数与算力」</div><div class="body"><div class="step"><div class="cards" style="--cols:3"><div class="card"><h3>一条主线</h3><p>f(x) 给预测 → L 打分 → 反向传播求梯度 → 梯度下降更新参数</p></div><div class="card"><h3>两类结构</h3><p>MLP 全连接处理表格数据；CNN 用局部连接与权值共享处理图像</p></div><div class="card"><h3>三个 CNN 层</h3><p>卷积提特征、池化降维、全连接分类</p></div></div></div><div class="step"><ul class="bul"><li>① 手算一遍 3×3 输入与 2×2 核的卷积，写出 4 个输出值（本讲例题换一组数）</li><li>② 用 scikit-learn 的 MLPClassifier 跑一次简单分类，记录准确率与训练轮数（为第 3 周铺垫）</li><li>③ 预习：数据清洗、标准化 / 归一化、One-hot、数据增强各解决什么问题</li></ul></div><div class="step"><div class="note">下一讲：数据预处理四件套 + 超参数调优 + GPU/NPU 与 CUDA/CANN（大纲 3.2.1 后半）。</div></div></div><div class="footer"><span>CAICP · S 级第二轮 · 第 1 讲 · 神经网络与 CNN</span><div class="dots"></div><span class="pageno"></span></div></section></div></div>
+<div class="toolbar">
+  <div class="tb-title">第1讲 · 神经网络与 CNN</div>
+  <div class="tb-mid">
+    <button class="tb" id="btnHome">目录</button>
+    <button class="tb" id="btnPrev">← 上一步</button>
+    <button class="tb primary" id="btnNext">下一步 →</button>
+    <button class="tb" id="btnAll">全部显示</button>
+    <button class="tb" id="btnFull">全屏</button>
+  </div>
+  <div class="tb-info" id="tbInfo"></div>
+</div>
+<div class="hintline">空格 / → 下一步　·　← 上一步　·　A 显示本页全部　·　R 重置本页　·　F 全屏　·　Home / End 首尾页</div>
+<script>
+(function(){
+  var slides = Array.prototype.slice.call(document.querySelectorAll('.slide'));
+  var canvas = document.getElementById('canvas');
+  var stage = document.getElementById('stage');
+  var i = 0, s = 0;
+  function steps(idx){ return Array.prototype.slice.call(slides[idx].querySelectorAll('.step')); }
+  function total(idx){ return steps(idx).length; }
+  function isCover(idx){ return slides[idx].classList.contains('cover'); }
+  function fit(){
+    var r = stage.getBoundingClientRect();
+    var k = Math.min(r.width/1280, r.height/720) * 0.985;
+    canvas.style.transform = 'scale(' + k + ')';
+  }
+  function render(){
+    slides.forEach(function(el,idx){ el.classList.toggle('active', idx===i); });
+    var st = steps(i), full = isCover(i);
+    st.forEach(function(el,k){ el.classList.toggle('visible', full || k < s); });
+    var dots = slides[i].querySelector('.dots');
+    if(dots){
+      var n = Math.max(total(i),1), html = '';
+      for(var k=0;k<n;k++) html += '<span class="dot'+(full||k<s?' on':'')+'"></span>';
+      dots.innerHTML = html;
+    }
+    var pn = slides[i].querySelector('.pageno');
+    if(pn) pn.textContent = (i+1) + ' / ' + slides.length;
+    document.getElementById('tbInfo').textContent =
+      '第 ' + (i+1) + ' / ' + slides.length + ' 页　·　步骤 ' + (full?total(i):s) + ' / ' + total(i);
+    try{ history.replaceState(null,'','#p'+(i+1)); }catch(e){}
+  }
+  function goto(idx){
+    i = Math.max(0, Math.min(slides.length-1, idx));
+    s = isCover(i) ? total(i) : Math.min(1, total(i));
+    render();
+  }
+  function next(){
+    if(s < total(i)){ s++; }
+    else if(i < slides.length-1){ i++; s = isCover(i)? total(i) : Math.min(1,total(i)); }
+    else return;
+    render();
+  }
+  function prev(){
+    if(s > 1){ s--; }
+    else if(i > 0){ i--; s = total(i); }
+    else { s = 0; }
+    render();
+  }
+  function showAll(){ s = total(i); render(); }
+  document.getElementById('btnNext').onclick = function(e){ e.stopPropagation(); next(); };
+  document.getElementById('btnPrev').onclick = function(e){ e.stopPropagation(); prev(); };
+  document.getElementById('btnAll').onclick = function(e){ e.stopPropagation(); showAll(); };
+  document.getElementById('btnHome').onclick = function(){ location.href='index.html'; };
+  document.getElementById('btnFull').onclick = function(e){ e.stopPropagation();
+    if(!document.fullscreenElement){ document.documentElement.requestFullscreen(); }
+    else { document.exitFullscreen(); }
+  };
+  canvas.addEventListener('click', function(e){
+    if(e.target.closest('a')) return;
+    next();
+  });
+  document.addEventListener('keydown', function(e){
+    var k = e.key;
+    if(k==='ArrowRight'||k===' '||k==='PageDown'||k==='Enter'){ e.preventDefault(); next(); }
+    else if(k==='ArrowLeft'||k==='PageUp'||k==='Backspace'){ e.preventDefault(); prev(); }
+    else if(k==='Home'){ e.preventDefault(); goto(0); }
+    else if(k==='End'){ e.preventDefault(); goto(slides.length-1); showAll(); }
+    else if(k==='a'||k==='A'){ showAll(); }
+    else if(k==='r'||k==='R'){ s = isCover(i)?total(i):Math.min(1,total(i)); render(); }
+    else if(k==='f'||k==='F'){ document.getElementById('btnFull').click(); }
+  });
+  window.addEventListener('resize', fit);
+  fit();
+  var m = /^#p(\d+)$/.exec(location.hash);
+  goto(m ? parseInt(m[1],10)-1 : 0);
+})();
+</script>
+</body>
+</html>
